@@ -1,7 +1,6 @@
 package com.glichardo.vruma.ui.screen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -14,23 +13,34 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.glichardo.vruma.data.local.entity.UserVehicleEntity
+import com.glichardo.vruma.ui.components.AddVehicleButton
+import com.glichardo.vruma.ui.viewmodel.UserVehicleViewModel
 
 @Composable
 fun HomeScreen(
-    onAddVehicle: () -> Unit
+    onAddVehicle: () -> Unit,
+    viewModel: UserVehicleViewModel
 ) {
+    val activeVehicle by viewModel.activeVehicle.collectAsStateWithLifecycle()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
             .statusBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 24.dp)
+            .padding(
+                horizontal = 20.dp,
+                vertical = 24.dp
+            )
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -43,7 +53,6 @@ fun HomeScreen(
                 color = Color.White
             )
 
-
             Text(
                 text = "•••",
                 color = Color.White,
@@ -55,47 +64,51 @@ fun HomeScreen(
         Spacer(modifier = Modifier.height(48.dp))
 
         Text(
-            text = "MY VEHICLES",
+            text = "ACTIVE VEHICLE",
             style = MaterialTheme.typography.labelLarge,
             color = Color.White
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        VehicleCard()
+        if (activeVehicle != null) {
 
-        Spacer(modifier = Modifier.height(32.dp))
+            val vehicle = activeVehicle
 
-        Text(
-            text = "OVERVIEW",
-            style = MaterialTheme.typography.labelLarge,
-            color = Color.White
-        )
+            if (vehicle != null) {
+                VehicleCard(
+                    vehicle = vehicle
+                )
 
-        Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(32.dp))
 
-        OverviewRow()
+                Text(
+                    text = "OVERVIEW",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.White
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                OverviewRow()
+            }
+
+        } else {
+            NoActiveVehicle()
+        }
 
         Spacer(modifier = Modifier.weight(1f))
 
-        Text(
-            text = "+ ADD VEHICLE",
-            style = MaterialTheme.typography.labelLarge,
-            color = Color.White,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable {
-                    onAddVehicle()
-                }
-                .padding(vertical = 20.dp)
+        AddVehicleButton(
+            onClick = onAddVehicle
         )
     }
-
-
 }
 
 @Composable
-fun VehicleCard() {
+private fun VehicleCard(
+    vehicle: UserVehicleEntity
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -106,16 +119,15 @@ fun VehicleCard() {
             .padding(20.dp)
     ) {
         Text(
-            text = "PEUGEOT",
+            text = vehicle.brand.uppercase(),
             style = MaterialTheme.typography.labelMedium,
             color = Color.Gray
         )
 
-
         Spacer(modifier = Modifier.height(4.dp))
 
         Text(
-            text = "508 SW",
+            text = vehicle.model,
             style = MaterialTheme.typography.headlineLarge,
             color = Color.White
         )
@@ -126,15 +138,28 @@ fun VehicleCard() {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            VehicleData(title = "ENGINE", value = "1.6 e-HDi")
-            VehicleData(title = "POWER", value = "82 kW")
-            VehicleData(title = "FUEL", value = "DIESEL")
+            VehicleData(
+                title = "ENGINE",
+                value = vehicle.engine ?: "—"
+            )
+
+            VehicleData(
+                title = "POWER",
+                value = vehicle.powerKw?.let {
+                    "$it kW"
+                } ?: "—"
+            )
+
+            VehicleData(
+                title = "FUEL",
+                value = vehicle.fuelType
+            )
         }
 
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "289 421",
+            text = formatMileage(vehicle.currentMileage),
             style = MaterialTheme.typography.displayLarge,
             color = Color.White
         )
@@ -145,12 +170,40 @@ fun VehicleCard() {
             color = Color.Gray
         )
     }
-
-
 }
 
 @Composable
-fun VehicleData(title: String, value: String) {
+private fun NoActiveVehicle() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                color = Color(0xFF181818),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+            )
+            .padding(20.dp)
+    ) {
+        Text(
+            text = "NO ACTIVE VEHICLE",
+            style = MaterialTheme.typography.headlineMedium,
+            color = Color.White
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "SELECT A VEHICLE FROM YOUR GARAGE",
+            style = MaterialTheme.typography.labelMedium,
+            color = Color.Gray
+        )
+    }
+}
+
+@Composable
+private fun VehicleData(
+    title: String,
+    value: String
+) {
     Column {
         Text(
             text = title,
@@ -166,12 +219,10 @@ fun VehicleData(title: String, value: String) {
             color = Color.White
         )
     }
-
-
 }
 
 @Composable
-fun OverviewRow() {
+private fun OverviewRow() {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -181,7 +232,6 @@ fun OverviewRow() {
             value = "03",
             label = "DUE"
         )
-
 
         OverviewItem(
             modifier = Modifier.weight(1f),
@@ -195,12 +245,10 @@ fun OverviewRow() {
             label = "EXPENSES"
         )
     }
-
-
 }
 
 @Composable
-fun OverviewItem(
+private fun OverviewItem(
     modifier: Modifier = Modifier,
     value: String,
     label: String
@@ -220,7 +268,6 @@ fun OverviewItem(
             fontWeight = FontWeight.Normal
         )
 
-
         Spacer(modifier = Modifier.height(6.dp))
 
         Text(
@@ -229,6 +276,10 @@ fun OverviewItem(
             color = Color.Gray
         )
     }
+}
 
-
+private fun formatMileage(
+    mileage: Int
+): String {
+    return "%,d".format(mileage).replace(",", " ")
 }

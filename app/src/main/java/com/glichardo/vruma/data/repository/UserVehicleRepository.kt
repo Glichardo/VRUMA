@@ -11,15 +11,27 @@ class UserVehicleRepository(
     val allVehicles: Flow<List<UserVehicleEntity>> =
         userVehicleDao.getAllVehicles()
 
-    suspend fun insertVehicle(vehicle: UserVehicleEntity): Long {
+    suspend fun insertVehicle(
+        vehicle: UserVehicleEntity
+    ): Long {
         return userVehicleDao.insertVehicle(vehicle)
     }
 
-    suspend fun deleteVehicle(vehicle: UserVehicleEntity) {
+    suspend fun updateVehicle(
+        vehicle: UserVehicleEntity
+    ) {
+        userVehicleDao.updateVehicle(vehicle)
+    }
+
+    suspend fun deleteVehicle(
+        vehicle: UserVehicleEntity
+    ) {
         userVehicleDao.deleteVehicle(vehicle)
     }
 
-    fun getVehicleById(id: Long): Flow<UserVehicleEntity?> {
+    fun getVehicleById(
+        id: Long
+    ): Flow<UserVehicleEntity?> {
         return userVehicleDao.getVehicleById(id)
     }
 }
